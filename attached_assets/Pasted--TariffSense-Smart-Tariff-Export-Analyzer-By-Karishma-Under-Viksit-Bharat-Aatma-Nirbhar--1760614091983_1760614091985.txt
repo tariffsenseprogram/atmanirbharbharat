@@ -1,0 +1,115 @@
+# TariffSense - Smart Tariff & Export Analyzer
+# By: Karishma (Under Viksit Bharat & Aatma Nirbhar Bharat initiative)
+
+from flask import Flask, render_template_string, request
+
+app = Flask(__name__)
+
+# HTML Template for the app (you don’t need any other file)
+HTML_PAGE = """
+<!DOCTYPE html>
+<html>
+<head>
+    <title>TariffSense - Smart Tariff & Export Analyzer</title>
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(to right, #1e90ff, #87cefa);
+            color: #fff;
+            text-align: center;
+            padding: 30px;
+        }
+        h1 { font-size: 32px; margin-bottom: 10px; }
+        form {
+            background-color: rgba(255,255,255,0.15);
+            border-radius: 15px;
+            padding: 20px;
+            width: 50%;
+            margin: auto;
+        }
+        input, select {
+            padding: 10px;
+            margin: 8px;
+            border: none;
+            border-radius: 8px;
+            width: 60%;
+        }
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 10px;
+            background-color: #ffcc00;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .result-box {
+            background-color: rgba(0,0,0,0.2);
+            border-radius: 15px;
+            padding: 15px;
+            margin-top: 20px;
+            width: 50%;
+            margin-left: auto;
+            margin-right: auto;
+        }
+    </style>
+</head>
+<body>
+    <h1>🇮🇳 TariffSense</h1>
+    <h3>Smart Tariff & Export Analyzer for Viksit Bharat</h3>
+
+    <form method="POST">
+        <input type="text" name="sector" placeholder="Enter Sector Name (e.g. Textiles)" required><br>
+        <input type="number" name="tariff" placeholder="Tariff Rate (%)" step="0.1" required><br>
+        <input type="number" name="export_growth" placeholder="Export Growth Rate (%)" step="0.1" required><br>
+        <input type="number" name="import_dependency" placeholder="Import Dependency Ratio (%)" step="0.1" required><br>
+        <input type="number" name="global_demand" placeholder="Global Demand Index (1-10)" step="0.1" required><br>
+        <button type="submit">Analyze</button>
+    </form>
+
+    {% if result %}
+    <div class="result-box">
+        <h3>📊 Analysis Result for {{ sector }}</h3>
+        <p><b>Competitiveness Index (CI):</b> {{ ci }}</p>
+        <p><b>Suggestion:</b> {{ suggestion }}</p>
+        <p><b>Interpretation:</b> {{ meaning }}</p>
+    </div>
+    {% endif %}
+</body>
+</html>
+"""
+
+@app.route("/", methods=["GET", "POST"])
+def home():
+    result = None
+    suggestion = ""
+    meaning = ""
+    ci = 0
+    sector = ""
+
+    if request.method == "POST":
+        sector = request.form["sector"]
+        T = float(request.form["tariff"])
+        EG = float(request.form["export_growth"])
+        IDR = float(request.form["import_dependency"])
+        GDI = float(request.form["global_demand"])
+
+        # TECA Algorithm
+        ci = round((EG * GDI) / (T * IDR + 0.001), 3)
+
+        # Suggestions based on CI value
+        if ci > 0.2:
+            suggestion = "Current tariffs are well balanced. Maintain or slightly increase exports."
+            meaning = "High Competitiveness — Indian exports in this sector are globally strong."
+        elif ci > 0.1:
+            suggestion = "Consider reducing tariff rates by 3-5% to boost competitiveness."
+            meaning = "Moderate Competitiveness — can improve with balanced tariffs."
+        else:
+            suggestion = "High tariffs or import dependence may be reducing export strength. Reassess policy."
+            meaning = "Low Competitiveness — exports might suffer due to tariff impact."
+
+        result = True
+
+    return render_template_string(HTML_PAGE, result=result, ci=ci, suggestion=suggestion, meaning=meaning, sector=sector)
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=8080)
